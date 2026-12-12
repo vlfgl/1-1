@@ -352,3 +352,64 @@ projectsFilters.addEventListener('click', (event) => {
 });
 
 fetchProjects();
+
+// =========================================
+// 9. 타이핑 효과 (보너스)
+// =========================================
+const TYPING_PHRASES = [
+  '모바일 앱을 만듭니다.',
+  '오디오 AI를 연구합니다.',
+  '매일 조금씩 성장합니다.',
+];
+const TYPING_SPEED = 100;          // 한 글자 쓰는 간격(ms)
+const DELETING_SPEED = 50;         // 한 글자 지우는 간격(ms)
+const PAUSE_AFTER_TYPING = 1500;   // 다 쓴 뒤 멈춤(ms)
+const PAUSE_AFTER_DELETING = 400;  // 다 지운 뒤 멈춤(ms)
+
+const typingText = document.querySelector('.typing__text');
+
+// 상태
+const typingState = {
+  phraseIndex: 0,   // 몇 번째 문장인지
+  charIndex: 0,     // 몇 글자까지 보여줄지
+  isDeleting: false,
+};
+
+// 렌더링
+const renderTyping = () => {
+  const { phraseIndex, charIndex } = typingState;
+  typingText.textContent = TYPING_PHRASES[phraseIndex].slice(0, charIndex);
+};
+
+// 상태 변경 → 렌더링 → 다음 예약
+const typeLoop = () => {
+  const { phraseIndex, charIndex, isDeleting } = typingState;
+  const phrase = TYPING_PHRASES[phraseIndex];
+  let delay = isDeleting ? DELETING_SPEED : TYPING_SPEED;
+
+  if (!isDeleting && charIndex === phrase.length) {
+    // 다 썼으면 → 잠깐 멈췄다가 지우기 시작
+    typingState.isDeleting = true;
+    delay = PAUSE_AFTER_TYPING;
+  } else if (isDeleting && charIndex === 0) {
+    // 다 지웠으면 → 다음 문장으로
+    typingState.isDeleting = false;
+    typingState.phraseIndex = (phraseIndex + 1) % TYPING_PHRASES.length;
+    delay = PAUSE_AFTER_DELETING;
+  } else {
+    // 한 글자 쓰기 또는 지우기
+    typingState.charIndex += isDeleting ? -1 : 1;
+  }
+
+  renderTyping();
+  setTimeout(typeLoop, delay);
+};
+
+// 움직임 줄이기 설정을 켠 사용자에겐 애니메이션 없이 첫 문장만 표시
+const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+if (prefersReducedMotion) {
+  typingText.textContent = TYPING_PHRASES[0];
+} else {
+  typeLoop();
+}

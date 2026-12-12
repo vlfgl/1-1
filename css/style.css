@@ -549,6 +549,27 @@ section:nth-of-type(even) {
 }
 
 /* =========================================
+   16. 타이핑 효과
+   ========================================= */
+.hero__typing {
+  min-height: 1.6em; /* 글자가 다 지워져도 높이 유지 → 아래 내용이 들썩이지 않게 */
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  color: var(--color-primary);
+}
+
+.typing__cursor {
+  margin-left: 2px;
+  animation: blink 1s steps(1) infinite;
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* =========================================
    반응형 - 모바일 퍼스트 (min-width만 사용)
    ========================================= */
 
