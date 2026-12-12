@@ -10,6 +10,7 @@
   --color-text-muted: #6b7280;
   --color-primary: #4f46e5;
   --color-primary-hover: #4338ca;
+  --color-on-primary: #ffffff;   /* 메인 색 배경 위의 글자색 */
   --color-border: #e5e7eb;
   --color-error: #dc2626;
   --color-success: #16a34a;
@@ -34,6 +35,9 @@
   --radius: 12px;
   --header-height: 64px;
   --transition: 0.3s ease;
+  --hero-blob-1: rgba(129, 140, 248, 0.22);
+  --hero-blob-2: rgba(244, 114, 182, 0.15);
+  --hero-dot: rgba(255, 255, 255, 0.07);
 }
 
 /* =========================================
@@ -47,8 +51,12 @@
   --color-text-muted: #9aa1ac;
   --color-primary: #818cf8;
   --color-primary-hover: #a5b4fc;
+  --color-on-primary: #0f1115;
   --color-border: #2d323c;
   --shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+  --hero-blob-1: rgba(129, 140, 248, 0.22);
+  --hero-blob-2: rgba(244, 114, 182, 0.15);
+  --hero-dot: rgba(255, 255, 255, 0.07);
 }
 
 /* =========================================
@@ -124,7 +132,7 @@ section:nth-of-type(even) {
 
 .btn--primary {
   background-color: var(--color-primary);
-  color: #fff;
+  color: var(--color-on-primary);
 }
 
 .btn--primary:hover {
@@ -139,7 +147,7 @@ section:nth-of-type(even) {
 
 .btn--secondary:hover {
   background-color: var(--color-primary);
-  color: #fff;
+  color: var(--color-on-primary);
   transform: translateY(-2px);
 }
 
@@ -235,6 +243,58 @@ section:nth-of-type(even) {
   align-items: center;
   text-align: center;
   gap: var(--space-sm);
+
+  position: relative;  /* 가상 요소의 기준점 */
+  overflow: hidden;    /* 빛 덩어리가 섹션 밖으로 삐져나가지 않게 */
+  isolation: isolate;  /* z-index: -1이 섹션 뒤로 숨지 않게 */
+  background: radial-gradient(circle at 10% 90%, var(--hero-blob-2), transparent 40%);
+}
+
+/* 점 패턴: 가운데는 보이고 가장자리로 갈수록 사라짐 */
+.hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-image: radial-gradient(var(--hero-dot) 1px, transparent 1px);
+  background-size: 24px 24px;
+  mask-image: radial-gradient(ellipse at center, #000 30%, transparent 75%);
+  -webkit-mask-image: radial-gradient(ellipse at center, #000 30%, transparent 75%);
+}
+
+/* 떠다니는 빛 덩어리 */
+.hero::after {
+  content: '';
+  position: absolute;
+  top: -150px;
+  right: -150px;
+  width: 600px;
+  height: 600px;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--hero-blob-1), transparent 65%);
+  animation: hero-float 12s ease-in-out infinite alternate;
+}
+
+@keyframes hero-float {
+  to {
+    transform: translate(-80px, 60px) scale(1.15);
+  }
+}
+
+/* 이름 그라데이션 */
+.hero__name {
+  background: linear-gradient(90deg, var(--color-primary), #ec4899);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* 움직임 줄이기 설정 사용자 배려 */
+@media (prefers-reduced-motion: reduce) {
+  .hero::after {
+    animation: none;
+  }
 }
 
 .hero__greeting {
@@ -436,7 +496,7 @@ section:nth-of-type(even) {
   height: 48px;
   border-radius: 50%;
   background-color: var(--color-primary);
-  color: #fff;
+  color: var(--color-on-primary);
   font-size: 1.25rem;
   box-shadow: var(--shadow);
   opacity: 0;
@@ -545,7 +605,7 @@ section:nth-of-type(even) {
 .filter-btn.active {
   background-color: var(--color-primary);
   border-color: var(--color-primary);
-  color: #fff;
+  color: var(--color-on-primary);
 }
 
 /* =========================================
