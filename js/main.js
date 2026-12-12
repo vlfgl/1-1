@@ -103,3 +103,237 @@ sections.forEach((section) => {
   section.classList.add('fade-in');
   observer.observe(section);
 });
+
+// =========================================
+// 7. 폼 유효성 검사 (상태 → 렌더링 패턴)
+// =========================================
+const contactForm = document.querySelector('.contact__form');
+const successMessage = document.querySelector('.form__success');
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+// 필드별 검사 규칙: 문제가 있으면 에러 메시지, 없으면 빈 문자열
+const validators = {
+  name: (value) => (value ? '' : '이름을 입력해 주세요.'),
+  email: (value) => {
+    if (!value) return '이메일을 입력해 주세요.';
+    if (!EMAIL_REGEX.test(value)) return '올바른 이메일 형식이 아닙니다. (예: me@example.com)';
+    return '';
+  },
+  message: (value) => (value ? '' : '메시지를 입력해 주세요.'),
+};
+
+// 상태
+const formState = {
+  errors: { name: '', email: '', message: '' },
+  submitted: false, // 제출을 한 번이라도 시도했는지
+};
+
+// 상태 변경: 필드 하나 검사
+const validateField = (field) => {
+  const value = contactForm.elements[field].value.trim();
+  formState.errors[field] = validators[field](value);
+};
+
+// 렌더링: 상태를 화면에 반영
+const renderErrors = () => {
+  Object.entries(formState.errors).forEach(([field, message]) => {
+    const input = contactForm.elements[field];
+    const errorEl = document.querySelector(`#${field}-error`);
+    const hasError = Boolean(message);
+
+    errorEl.textContent = message;
+    input.classList.toggle('invalid', hasError);
+    input.setAttribute('aria-invalid', String(hasError));
+  });
+};
+
+// input 이벤트: 제출 시도 이후에만 실시간 재검사
+contactForm.addEventListener('input', (event) => {
+  const { name } = event.target;
+  successMessage.textContent = ''; // 다시 입력하면 성공 메시지 지우기
+
+  if ( !formState.submitted || !(name in validators)) return;
+  validateField(name);
+  renderErrors();
+});
+
+// submit 이벤트
+contactForm.addEventListener('submit', (event) => {
+  event.preventDefault(); // 페이지 새로고침(기본 제출) 막기
+
+  formState.submitted = true;
+  Object.keys(validators).forEach(validateField);
+  renderErrors();
+
+  const firstErrorField = Object.keys(formState.errors).find(
+    (field) => formState.errors[field]
+  );
+
+  if (firstErrorField) {
+    contactForm.elements[firstErrorField].focus();
+    return;
+  }
+
+  const name = contactForm.elements.name.value.trim();
+  successMessage.textContent = `${name}님, 메시지가 전송되었습니다! 곧 연락드릴게요 😊`;
+
+  contactForm.reset();
+  formState.submitted = false;
+});
+
+// =========================================
+// 8. GitHub API 연동 (상태 → 렌더링 패턴)
+// =========================================
+const GITHUB_USERNAME = 'vlfgl';
+const MAX_PROJECTS = 6; // 표시할 최대 프로젝트 수
+const API_URL = `https://api.github.com/users/${GITHUB_USERNAME}/repos?sort=updated&per_page=100`;
+
+const projectsStatus = document.querySelector('.projects__status');
+const projectsGrid = document.querySelector('.projects__grid');
+const projectsFilters = document.querySelector('.projects__filters');
+
+// 상태
+const projectsState = {
+  status: 'loading', // 'loading' | 'success' | 'error'
+  repos: [],
+  errorMessage: '',
+  filter: 'All', // 추가: 현재 선택된 언어
+};
+
+// HTML 특수문자 이스케이프 (설명에 <, > 등이 있어도 안전하게)
+const escapeHTML = (text) =>
+  text.replace(/[&<>"']/g, (char) => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  })[char]);
+
+// 저장소 객체 하나 → 카드 HTML 문자열 (구조분해 + 템플릿 리터럴)
+const createProjectCard = ({ name, description, html_url, language, stargazers_count }) => `
+  <article class="project-card">
+    <h3 class="project-card__title">${escapeHTML(name)}</h3>
+    <p class="project-card__desc">${escapeHTML(description || '설명이 없습니다.')}</p>
+    <div class="project-card__meta">
+      <span>${escapeHTML(language || '—')}</span>
+      <span>⭐ ${stargazers_count}</span>
+    </div>
+    <a href="${html_url}" class="project-card__link" target="_blank" rel="noopener">GitHub에서 보기 →</a>
+  </article>
+`;
+
+// 저장소 목록에서 언어 목록 뽑기 (중복 제거)
+const getLanguages = (repos) => [
+  'All',
+  ...new Set(repos.map(({ language }) => language).filter(Boolean)),
+];
+
+// 필터 버튼 렌더링
+const renderFilters = () => {
+  const { status, repos, filter } = projectsState;
+
+  if (status !== 'success' || repos.length === 0) {
+    projectsFilters.innerHTML = '';
+    return;
+  }
+
+  projectsFilters.innerHTML = getLanguages(repos)
+    .map((language) => {
+      const isActive = language === filter;
+      return `
+        <button type="button"
+          class="filter-btn ${isActive ? 'active' : ''}"
+          data-language="${escapeHTML(language)}"
+          aria-pressed="${isActive}">
+          ${escapeHTML(language)}
+        </button>
+      `;
+    })
+    .join('');
+};
+
+// 렌더링: 상태에 따라 화면을 그림
+const renderProjects = () => {
+  const { status, repos, errorMessage, filter } = projectsState;
+
+  renderFilters(); // 필터 버튼도 같은 상태로 함께 그림
+  projectsStatus.innerHTML = '';
+  projectsGrid.innerHTML = '';
+
+  if (status === 'loading') {
+    projectsStatus.innerHTML = `
+      <div class="spinner" aria-hidden="true"></div>
+      <p>로딩 중...</p>
+    `;
+    return;
+  }
+
+  if (status === 'error') {
+    projectsStatus.innerHTML = `
+      <p>프로젝트를 불러올 수 없습니다.</p>
+      <p class="projects__error-detail">${escapeHTML(errorMessage)}</p>
+      <button type="button" class="btn btn--primary retry-btn">다시 시도</button>
+    `;
+    return;
+  }
+
+  if (repos.length === 0) {
+    projectsStatus.innerHTML = '<p>표시할 프로젝트가 없습니다.</p>';
+    return;
+  }
+
+  // 거르고 → 자르기
+  const visibleRepos = repos
+    .filter(({ language }) => filter === 'All' || language === filter)
+    .slice(0, MAX_PROJECTS);
+
+  projectsGrid.innerHTML = visibleRepos.map(createProjectCard).join('');
+};
+
+// 데이터 가져오기: 상태 변경 → 렌더링
+const fetchProjects = async () => {
+  projectsState.status = 'loading';
+  renderProjects();
+
+  try {
+    const response = await fetch(API_URL);
+
+    // fetch는 4xx/5xx여도 에러를 안 던지므로 직접 확인
+    if (!response.ok) {
+      if (response.status === 403) {
+        throw new Error('GitHub API 요청 한도(시간당 60회)를 초과했어요. 잠시 후 다시 시도해 주세요.');
+      }
+      if (response.status === 404) {
+        throw new Error('GitHub 사용자를 찾을 수 없어요.');
+      }
+      throw new Error(`서버 오류가 발생했어요. (${response.status})`);
+    }
+
+    console.log('남은 API 요청 수:', response.headers.get('X-RateLimit-Remaining'));
+
+    const data = await response.json();
+    projectsState.repos = data.filter((repo) => !repo.fork);
+    projectsState.status = 'success';
+  } catch (error) {
+    projectsState.status = 'error';
+    projectsState.errorMessage =
+      error instanceof TypeError ? '네트워크 연결을 확인해 주세요.' : error.message;
+  }
+
+  renderProjects();
+};
+
+// 재시도 버튼: 나중에 생기는 버튼이라 부모에 이벤트 위임
+projectsStatus.addEventListener('click', (event) => {
+  if (event.target.closest('.retry-btn')) {
+    fetchProjects();
+  }
+});
+
+// 필터 버튼도 동적으로 생기므로 이벤트 위임
+projectsFilters.addEventListener('click', (event) => {
+  const button = event.target.closest('.filter-btn');
+  if (!button) return;
+
+  projectsState.filter = button.dataset.language; // 상태 변경
+  renderProjects();                               // 렌더링
+});
+
+fetchProjects();
