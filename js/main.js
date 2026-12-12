@@ -65,8 +65,16 @@ scrollTopBtn.addEventListener('click', () => {
 // =========================================
 // 5. 다크 모드 (상태 → 렌더링 패턴)
 // =========================================
+const systemDarkQuery = window.matchMedia('(prefers-color-scheme: dark)');
+
+const getInitialTheme = () => {
+  const savedTheme = localStorage.getItem('theme');
+  if (savedTheme) return savedTheme;                 // 1순위: 사용자가 고른 값
+  return systemDarkQuery.matches ? 'dark' : 'light'; // 2순위: 시스템 설정
+};
+
 const themeState = {
-  theme: localStorage.getItem('theme') || 'light',
+  theme: getInitialTheme(),
 };
 
 const renderTheme = () => {
@@ -83,7 +91,14 @@ themeToggle.addEventListener('click', () => {
   renderTheme();
 });
 
-renderTheme(); // 페이지 로드 시 저장된 테마 적용
+renderTheme(); // 페이지 로드 시 초기 테마 적용
+
+// 사용자가 직접 고른 적 없으면 OS 설정 변경을 실시간으로 따라감
+systemDarkQuery.addEventListener('change', (event) => {
+  if (localStorage.getItem('theme')) return;
+  themeState.theme = event.matches ? 'dark' : 'light';
+  renderTheme();
+});
 
 // =========================================
 // 6. 스크롤 애니메이션 (Intersection Observer)
