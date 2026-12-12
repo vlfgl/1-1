@@ -120,10 +120,13 @@ sections.forEach((section) => {
 });
 
 // =========================================
-// 7. 폼 유효성 검사 (상태 → 렌더링 패턴)
+// 7. 폼 유효성 검사 + 실제 전송 (상태 → 렌더링 패턴)
 // =========================================
+const FORMSPREE_URL = 'https://formspree.io/f/xyejeovq'; // ← 받은 주소로 교체
+
 const contactForm = document.querySelector('.contact__form');
 const successMessage = document.querySelector('.form__success');
+const submitButton = contactForm.querySelector('button[type="submit"]');
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // 필드별 검사 규칙: 문제가 있으면 에러 메시지, 없으면 빈 문자열
@@ -140,7 +143,9 @@ const validators = {
 // 상태
 const formState = {
   errors: { name: '', email: '', message: '' },
-  submitted: false, // 제출을 한 번이라도 시도했는지
+  submitted: false,     // 제출을 한 번이라도 시도했는지
+  sendStatus: 'idle',   // 'idle' | 'sending' | 'success' | 'error'
+  senderName: '',
 };
 
 // 상태 변경: 필드 하나 검사
@@ -149,7 +154,7 @@ const validateField = (field) => {
   formState.errors[field] = validators[field](value);
 };
 
-// 렌더링: 상태를 화면에 반영
+// 렌더링 1: 필드 에러
 const renderErrors = () => {
   Object.entries(formState.errors).forEach(([field, message]) => {
     const input = contactForm.elements[field];
@@ -162,20 +167,46 @@ const renderErrors = () => {
   });
 };
 
+// 렌더링 2: 전송 상태
+const renderSendStatus = () => {
+  const { sendStatus, senderName } = formState;
+  const isSending = sendStatus === 'sending';
+
+  submitButton.disabled = isSending;
+  submitButton.textContent = isSending ? '전송 중...' : 'Send';
+
+  const messages = {
+    idle: '',
+    sending: '',
+    success: `${senderName}님, 메시지가 전송되었습니다! 곧 연락드릴게요 😊`,
+    error: '전송에 실패했어요. 잠시 후 다시 시도해 주세요.',
+  };
+
+  successMessage.textContent = messages[sendStatus];
+  successMessage.classList.toggle('is-error', sendStatus === 'error');
+};
+
 // input 이벤트: 제출 시도 이후에만 실시간 재검사
 contactForm.addEventListener('input', (event) => {
   const { name } = event.target;
-  successMessage.textContent = ''; // 다시 입력하면 성공 메시지 지우기
 
-  if ( !formState.submitted || !(name in validators)) return;
+  // 다시 입력하면 성공/실패 메시지 지우기 (전송 중엔 유지)
+  if (formState.sendStatus !== 'sending') {
+    formState.sendStatus = 'idle';
+    renderSendStatus();
+  }
+
+  if (!formState.submitted || !(name in validators)) return;
   validateField(name);
   renderErrors();
 });
 
-// submit 이벤트
-contactForm.addEventListener('submit', (event) => {
-  event.preventDefault(); // 페이지 새로고침(기본 제출) 막기
+// submit 이벤트: 검증 → 전송
+contactForm.addEventListener('submit', async (event) => {
+  event.preventDefault();
+  if (formState.sendStatus === 'sending') return; // 중복 제출 방지
 
+  // 1) 검증
   formState.submitted = true;
   Object.keys(validators).forEach(validateField);
   renderErrors();
@@ -189,11 +220,33 @@ contactForm.addEventListener('submit', (event) => {
     return;
   }
 
-  const name = contactForm.elements.name.value.trim();
-  successMessage.textContent = `${name}님, 메시지가 전송되었습니다! 곧 연락드릴게요 😊`;
+  // 2) 전송 시작
+  formState.senderName = contactForm.elements.name.value.trim();
+  formState.sendStatus = 'sending';
+  renderSendStatus();
 
-  contactForm.reset();
-  formState.submitted = false;
+  try {
+    const response = await fetch(FORMSPREE_URL, {
+      method: 'POST',
+      body: new FormData(contactForm),        // name 속성 기준으로 입력값을 묶어 줌
+      headers: { Accept: 'application/json' }, // 페이지 이동 대신 JSON 응답 받기
+    });
+
+    if (!response.ok) {
+      throw new Error(`전송 실패 (${response.status})`);
+    }
+
+    // 3-a) 성공
+    formState.sendStatus = 'success';
+    formState.submitted = false;
+    contactForm.reset();
+  } catch (error) {
+    // 3-b) 실패: 입력 내용은 그대로 둠
+    console.error(error);
+    formState.sendStatus = 'error';
+  }
+
+  renderSendStatus();
 });
 
 // =========================================
