@@ -3,11 +3,133 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>채옹이 | Portfolio</title>
+  <title>박채원 | Portfolio</title>
   <link rel="stylesheet" href="css/style.css">
   <script src="js/main.js" defer></script>
 </head>
 <body>
-  <h1>Hello!</h1>
+  <!-- ===== Header ===== -->
+  <header class="header">
+    <nav class="nav">
+      <a href="#hero" class="nav__logo">채옹이</a>
+      <ul class="nav__menu">
+        <li><a href="#about" class="nav__link">About</a></li>
+        <li><a href="#skills" class="nav__link">Skills</a></li>
+        <li><a href="#projects" class="nav__link">Projects</a></li>
+        <li><a href="#contact" class="nav__link">Contact</a></li>
+      </ul>
+      <div class="nav__actions">
+        <button type="button" class="theme-toggle" aria-label="다크 모드 전환">🌙</button>
+        <button type="button" class="nav__toggle" aria-label="메뉴 열기" aria-expanded="false">☰</button>
+      </div>
+    </nav>
+  </header>
+
+  <main>
+    <!-- ===== Hero ===== -->
+    <section id="hero" class="hero">
+      <p class="hero__greeting">Hello!</p>
+      <h1 class="hero__title">I am 박채원.</h1>
+      <p class="hero__desc">[한 줄 소개: 예) 모바일 앱과 오디오 AI를 공부하는 개발자입니다.]</p>
+      <div class="hero__buttons">
+        <a href="#projects" class="btn btn--primary">View Projects</a>
+        <a href="#contact" class="btn btn--secondary">Contact</a>
+      </div>
+    </section>
+
+    <!-- ===== About ===== -->
+    <section id="about" class="about">
+      <h2 class="section__title">About Me</h2>
+      <div class="about__content">
+        <img src="images/profile.jpg" alt="박채원 프로필 사진" class="about__img">
+        <div class="about__text">
+          <p>[자기소개 문단 1]</p>
+          <p>[자기소개 문단 2: 관심 분야, 목표 등]</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== Skills ===== -->
+    <section id="skills" class="skills">
+      <h2 class="section__title">Skills</h2>
+      <ul class="skills__list">
+        <li class="skills__item">HTML</li>
+        <li class="skills__item">CSS</li>
+        <li class="skills__item">JavaScript</li>
+        <li class="skills__item">[Python]</li>
+        <li class="skills__item">[Git]</li>
+      </ul>
+    </section>
+
+    <!-- ===== Projects ===== -->
+    <section id="projects" class="projects">
+      <h2 class="section__title">Projects</h2>
+      <!-- 로딩/에러/빈 상태 메시지가 들어갈 자리 -->
+      <div class="projects__status" aria-live="polite"></div>
+      <!-- JS가 <article> 카드를 만들어 넣을 자리 -->
+      <div class="projects__grid">
+        <article class="project-card">
+        <h3 class="project-card__title">테스트 프로젝트</h3>
+        <p class="project-card__desc">설명이 들어가는 자리</p>
+        <div class="project-card__meta"><span>JavaScript</span><span>⭐ 3</span></div>
+        </article>
+        <article class="project-card">
+        <h3 class="project-card__title">테스트 프로젝트</h3>
+        <p class="project-card__desc">설명이 들어가는 자리</p>
+        <div class="project-card__meta"><span>JavaScript</span><span>⭐ 3</span></div>
+        </article>
+        <article class="project-card">
+        <h3 class="project-card__title">테스트 프로젝트</h3>
+        <p class="project-card__desc">설명이 들어가는 자리</p>
+        <div class="project-card__meta"><span>JavaScript</span><span>⭐ 3</span></div>
+        </article>
+        <article class="project-card">
+        <h3 class="project-card__title">테스트 프로젝트</h3>
+        <p class="project-card__desc">설명이 들어가는 자리</p>
+        <div class="project-card__meta"><span>JavaScript</span><span>⭐ 3</span></div>
+        </article>
+        <article class="project-card">
+        <h3 class="project-card__title">테스트 프로젝트</h3>
+        <p class="project-card__desc">설명이 들어가는 자리</p>
+        <div class="project-card__meta"><span>JavaScript</span><span>⭐ 3</span></div>
+        </article>
+      </div>
+    </section>
+
+    <!-- ===== Contact ===== -->
+    <section id="contact" class="contact">
+      <h2 class="section__title">Contact</h2>
+      <form class="contact__form" novalidate>
+        <div class="form__group">
+          <label for="name">이름</label>
+          <input type="text" id="name" name="name">
+          <p class="form__error" id="name-error"></p>
+        </div>
+        <div class="form__group">
+          <label for="email">이메일</label>
+          <input type="email" id="email" name="email">
+          <p class="form__error" id="email-error"></p>
+        </div>
+        <div class="form__group">
+          <label for="message">메시지</label>
+          <textarea id="message" name="message" rows="5"></textarea>
+          <p class="form__error" id="message-error"></p>
+        </div>
+        <button type="submit" class="btn btn--primary">Send</button>
+        <p class="form__success"></p>
+      </form>
+    </section>
+  </main>
+
+  <!-- ===== Footer ===== -->
+  <footer class="footer">
+    <p>&copy; 2026 박채원</p>
+    <ul class="footer__links">
+      <li><a href="https://github.com/vlfgl" target="_blank" rel="noopener">GitHub</a></li>
+      <li><a href="[링크드인 주소]" target="_blank" rel="noopener">LinkedIn</a></li>
+    </ul>
+  </footer>
+
+  <button type="button" class="scroll-top" aria-label="맨 위로 이동">↑</button>
 </body>
 </html>
