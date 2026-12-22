@@ -420,9 +420,9 @@ fetchProjects();
 // 9. 타이핑 효과 (보너스)
 // =========================================
 const TYPING_PHRASES = [
-  '모바일 앱을 만듭니다.',
-  'AI를 연구합니다.',
-  '매일 조금씩 성장합니다.',
+  'AI Learner',
+  'Machine Learning Explorer',
+  'Always Learning, Always Growing',
 ];
 const TYPING_SPEED = 100;          // 한 글자 쓰는 간격(ms)
 const DELETING_SPEED = 50;         // 한 글자 지우는 간격(ms)
