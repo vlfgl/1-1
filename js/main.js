@@ -254,6 +254,10 @@ contactForm.addEventListener('submit', async (event) => {
 // =========================================
 const GITHUB_USERNAME = 'vlfgl';
 const MAX_PROJECTS = 6; // 표시할 최대 프로젝트 수
+// 표시할 언어 이름 바꾸기 (Jupyter Notebook → Python)
+const LANGUAGE_ALIASES = {
+  'Jupyter Notebook': 'Python',
+};
 const API_URL = `https://api.github.com/users/${GITHUB_USERNAME}/repos?sort=updated&per_page=100`;
 
 const projectsStatus = document.querySelector('.projects__status');
@@ -377,9 +381,15 @@ const fetchProjects = async () => {
     console.log('남은 API 요청 수:', response.headers.get('X-RateLimit-Remaining'));
 
     const data = await response.json();
-    projectsState.repos = data.filter((repo) => !repo.fork);
+    projectsState.repos = data
+      .filter(({ fork }) => !fork) // 포크 제외
+      .map((repo) => ({
+        ...repo, // 원래 정보 복사
+        language: LANGUAGE_ALIASES[repo.language] ?? repo.language, // 언어 이름만 바꾸기
+      }));
     projectsState.status = 'success';
   } catch (error) {
+    console.error(error); // 실제 에러는 Console에서 확인
     projectsState.status = 'error';
     projectsState.errorMessage =
       error instanceof TypeError ? '네트워크 연결을 확인해 주세요.' : error.message;
